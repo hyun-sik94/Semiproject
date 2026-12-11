@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#18181b" id="metaThemeColor" />
+  <title>나만의 텍스트 뷰어</title>
+
+  <!-- Google Fonts: Noto Sans KR, Noto Serif KR, Gowun Batang -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-color: #18181b;
+      --text-rgb: 244, 244, 245;
+      --text-opacity: 0.88;
+      --font-size: 17px;
+      --line-height: 1.5;
+      --para-spacing: 10px;
+      --letter-spacing: 0px;
+      --padding-x: 18px;
+      --text-align: left;
+      --word-break: keep-all;
+      --font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      background-color: #18181b;
+      color: #f4f4f5;
+    }
+
+    /* 읽기 영역 스타일 (CSS 변수로 실시간 반영) */
+    #readerScroll {
+      background-color: var(--bg-color);
+      color: rgba(var(--text-rgb), var(--text-opacity));
+      transition: background-color 0.2s ease, color 0.15s ease;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #readerContent {
+      font-family: var(--font-family);
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      letter-spacing: var(--letter-spacing);
+      padding-left: var(--padding-x);
+      padding-right: var(--padding-x);
+      text-align: var(--text-align);
+      word-break: var(--word-break);
+      overflow-wrap: break-word;
+    }
+
+    #readerContent p {
+      margin-top: 0;
+      margin-bottom: var(--para-spacing);
+      min-height: 1em;
+    }
+
+    #readerContent p.empty-line {
+      min-height: calc(var(--font-size) * var(--line-height));
+      margin-bottom: 0;
+    }
+
+    /* 검색 하이라이트 */
+    mark.search-hit {
+      background-color: rgba(250, 204, 21, 0.35);
+      color: inherit;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    mark.search-hit.active {
+      background-color: #facc15;
+      color: #18181b;
+      font-weight: 700;
+    }
+
+    /* 커스텀 슬라이더 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #3f3f46;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #60a5fa;
+      margin-top: -7px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      border: 2px solid #ffffff;
+    }
+
+    /* 스크롤바 숨김 (바텀 시트 등) */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="select-none">
+
+  <!-- ==================== 1. 서재 화면 (Library View) ==================== -->
+  <div id="libraryView" class="flex flex-col h-full w-full bg-zinc-950 text-zinc-100">
+    <!-- 상단 바 -->
+    <header class="flex items-center justify-between px-4 py-4 bg-zinc-900/90 backdrop-blur border-b border-zinc-800 shrink-0">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-white">내 서재</h1>
+        <p class="text-xs text-zinc-400" id="libraryCountText">저장된 문서 0개</p>
+      </div>
+      <label for="fileInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 transition text-sm font-semibold text-white shadow-lg shadow-blue-900/30 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        TXT 열기
+      </label>
+      <input type="file" id="fileInput" accept=".txt,text/plain" multiple class="hidden" />
+    </header>
+
+    <!-- 서재 목록 -->
+    <main class="flex-1 overflow-y-auto p-4 space-y-3" id="bookListContainer">
+      <!-- 동적 렌더링 -->
+    </main>
+  </div>
+
+  <!-- ==================== 2. 읽기 화면 (Reader View) ==================== -->
+  <div id="readerView" class="hidden relative h-full w-full overflow-hidden">
+    
+    <!-- 본문 스크롤 영역 -->
+    <div id="readerScroll" class="h-full w-full overflow-y-auto select-text">
+      <div id="readerContent" class="pt-16 pb-24 max-w-3xl mx-auto">
+        <!-- 본문 문단 동적 렌더링 -->
+      </div>
+    </div>
+
+    <!-- 상단 HUD -->
+    <header id="topHud" class="fixed top-0 left-0 right-0 z-30 bg-zinc-900/95 backdrop-blur-md border-b border-zinc-800 text-zinc-100 transition-transform duration-200 ease-out">
+      <div class="flex items-center justify-between px-2 py-2.5 gap-1">
+        <button id="btnBackToLib" class="p-2.5 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition" aria-label="서재로 돌아가기">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+
+        <div class="flex-1 min-w-0 px-1">
+          <h2 id="readerTitle" class="text-sm font-semibold truncate text-white">문서 제목</h2>
+          <div class="flex items-center gap-2 text-xs text-zinc-400">
+            <span id="readerProgressTop">0.0%</span>
+            <button id="btnToggleEncoding" class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-blue-300 border border-zinc-700 transition" title="인코딩 전환 (UTF-8 / EUC-KR)">UTF-8</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-0.5">
+          <button id="btnOpenSearch" class="p-2.5 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition" aria-label="본문 검색">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
+          </button>
+          <button id="btnOpenBookmarks" class="p-2.5 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition" aria-label="책갈피">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+          </button>
+          <button id="btnOpenSettings" class="p-2.5 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition" aria-label="가독성 설정">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 본문 검색 바 (토글) -->
+      <div id="searchBar" class="hidden px-3 pb-3 pt-1 border-t border-zinc-800/80 flex items-center gap-2">
+        <input type="text" id="searchInput" placeholder="본문 단어 검색..." class="flex-1 bg-zinc-800 text-white text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500" />
+        <span id="searchCount" class="text-xs text-zinc-400 font-mono min-w-[46px] text-center">0/0</span>
+        <button id="btnSearchPrev" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200" aria-label="이전 결과">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+        <button id="btnSearchNext" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200" aria-label="다음 결과">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <button id="btnCloseSearch" class="p-2 rounded-lg hover:bg-zinc-800 text-zinc-400" aria-label="검색 닫기">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 하단 HUD (진행률 슬라이더) -->
+    <footer id="bottomHud" class="fixed bottom-0 left-0 right-0 z-30 bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800 px-5 py-4 text-zinc-100 transition-transform duration-200 ease-out">
+      <div class="max-w-2xl mx-auto flex items-center gap-3">
+        <span class="text-xs text-zinc-400 font-mono w-11" id="readerProgressBottom">0.0%</span>
+        <input type="range" id="progressSlider" min="0" max="100" step="0.1" value="0" class="flex-1" />
+        <span class="text-xs text-zinc-500 font-mono">100%</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 3. 초정밀 가독성 설정 바텀 시트 ==================== -->
+  <div id="settingsOverlay" class="hidden fixed inset-0 z-40 bg-black/25 transition-opacity"></div>
+  <section id="settingsSheet" class="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 text-zinc-100 rounded-t-3xl border-t border-zinc-700/80 shadow-2xl transform translate-y-full transition-transform duration-250 ease-out max-h-[62vh] flex flex-col">
+    <!-- 핸들 & 헤더 -->
+    <div class="pt-3 pb-2 px-5 flex flex-col items-center border-b border-zinc-800 shrink-0">
+      <div class="w-10 h-1.5 rounded-full bg-zinc-700 mb-2.5"></div>
+      <div class="w-full flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">가독성 정밀 설정</h3>
+        <div class="flex items-center gap-2">
+          <button id="btnResetSettings" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">초기화</button>
+          <button id="btnCloseSettings" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400" aria-label="설정 닫기">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 설정 컨트롤 스크롤 영역 -->
+    <div class="overflow-y-auto px-5 py-4 space-y-5 no-scrollbar">
+
+      <!-- 1. 배경 테마 5종 -->
+      <div>
+        <label class="block text-xs font-semibold text-zinc-400 mb-2">배경 테마</label>
+        <div class="grid grid-cols-5 gap-2" id="themeGroup">
+          <button data-theme="oled" class="theme-btn py-2.5 rounded-xl border border-zinc-700 bg-black text-zinc-200 text-xs font-medium">OLED</button>
+          <button data-theme="soft-dark" class="theme-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs font-medium">다크</button>
+          <button data-theme="paper" class="theme-btn py-2.5 rounded-xl border border-zinc-400 bg-white text-zinc-900 text-xs font-medium">종이</button>
+          <button data-theme="sepia" class="theme-btn py-2.5 rounded-xl border border-amber-300 bg-[#f4ecd8] text-[#433422] text-xs font-medium">세피아</button>
+          <button data-theme="eye-care" class="theme-btn py-2.5 rounded-xl border border-emerald-300 bg-[#e8f0e8] text-[#1f3322] text-xs font-medium">눈편안</button>
+        </div>
+      </div>
+
+      <!-- 2. 빈 줄 정리 모드 -->
+      <div>
+        <label class="block text-xs font-semibold text-zinc-400 mb-2">빈 줄 정리 (문단 벌어짐 해결)</label>
+        <div class="grid grid-cols-3 gap-2" id="emptyLineGroup">
+          <button data-empty="keep" class="empty-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">원본 유지</button>
+          <button data-empty="collapse" class="empty-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">1줄로 압축</button>
+          <button data-empty="remove" class="empty-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">모두 제거</button>
+        </div>
+      </div>
+
+      <!-- 3. 줄 간격 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="font-semibold text-zinc-400">줄 간격 (line-height)</span>
+          <span id="valLineHeight" class="font-mono text-blue-400 font-semibold">1.50배</span>
+        </div>
+        <input type="range" id="rangeLineHeight" min="0.9" max="2.5" step="0.05" class="w-full" />
+      </div>
+
+      <!-- 4. 문단 간격 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="font-semibold text-zinc-400">문단 간격</span>
+          <span id="valParaSpacing" class="font-mono text-blue-400 font-semibold">10px</span>
+        </div>
+        <input type="range" id="rangeParaSpacing" min="0" max="36" step="2" class="w-full" />
+      </div>
+
+      <!-- 5. 글자 크기 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="font-semibold text-zinc-400">글자 크기</span>
+          <span id="valFontSize" class="font-mono text-blue-400 font-semibold">17px</span>
+        </div>
+        <input type="range" id="rangeFontSize" min="12" max="32" step="1" class="w-full" />
+      </div>
+
+      <!-- 6. 자간 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="font-semibold text-zinc-400">자간</span>
+          <span id="valLetterSpacing" class="font-mono text-blue-400 font-semibold">0.0px</span>
+        </div>
+        <input type="range" id="rangeLetterSpacing" min="-1.5" max="3.0" step="0.1" class="w-full" />
+      </div>
+
+      <!-- 7. 좌우 여백 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="font-semibold text-zinc-400">좌우 여백</span>
+          <span id="valPaddingX" class="font-mono text-blue-400 font-semibold">18px</span>
+        </div>
+        <input type="range" id="rangePaddingX" min="4" max="48" step="2" class="w-full" />
+      </div>
+
+      <!-- 8. 글자 밝기(대비) -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="font-semibold text-zinc-400">글자 밝기 (눈부심 완화)</span>
+          <span id="valTextOpacity" class="font-mono text-blue-400 font-semibold">88%</span>
+        </div>
+        <input type="range" id="rangeTextOpacity" min="50" max="100" step="2" class="w-full" />
+      </div>
+
+      <!-- 9. 텍스트 정렬 & 줄바꿈 방식 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-400 mb-2">텍스트 정렬</label>
+          <div class="grid grid-cols-3 gap-2" id="alignGroup">
+            <button data-align="left" class="align-btn py-2 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">왼쪽</button>
+            <button data-align="justify" class="align-btn py-2 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">양쪽</button>
+            <button data-align="center" class="align-btn py-2 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">중앙</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-400 mb-2">줄바꿈 방식</label>
+          <div class="grid grid-cols-2 gap-2" id="wordBreakGroup">
+            <button data-break="keep-all" class="break-btn py-2 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">어절 단위</button>
+            <button data-break="break-all" class="break-btn py-2 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">글자 단위</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. 폰트 선택 -->
+      <div class="pb-4">
+        <label class="block text-xs font-semibold text-zinc-400 mb-2">폰트</label>
+        <div class="grid grid-cols-2 gap-2" id="fontGroup">
+          <button data-font="system-ui, -apple-system, sans-serif" class="font-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium">기본 고딕</button>
+          <button data-font="'Noto Sans KR', sans-serif" class="font-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium" style="font-family: 'Noto Sans KR', sans-serif;">Noto Sans KR</button>
+          <button data-font="'Noto Serif KR', serif" class="font-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium" style="font-family: 'Noto Serif KR', serif;">Noto Serif (명조)</button>
+          <button data-font="'Gowun Batang', serif" class="font-btn py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-medium" style="font-family: 'Gowun Batang', serif;">고운바탕</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 4. 책갈피 바텀 시트 ==================== -->
+  <div id="bookmarkOverlay" class="hidden fixed inset-0 z-40 bg-black/50 transition-opacity"></div>
+  <section id="bookmarkSheet" class="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 text-zinc-100 rounded-t-3xl border-t border-zinc-700 shadow-2xl transform translate-y-full transition-transform duration-250 ease-out max-h-[65vh] flex flex-col">
+    <div class="pt-3 pb-3 px-5 flex flex-col items-center border-b border-zinc-800 shrink-0">
+      <div class="w-10 h-1.5 rounded-full bg-zinc-700 mb-2.5"></div>
+      <div class="w-full flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">책갈피</h3>
+        <button id="btnAddBookmark" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition">+ 현재 위치 추가</button>
+      </div>
+    </div>
+    <div id="bookmarkList" class="overflow-y-auto p-4 space-y-2.5 flex-1">
+      <!-- 동적 렌더링 -->
+    </div>
+  </section>
+
+  <!-- ==================== 5. 커스텀 삭제 확인 모달 ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xs w-full p-5 shadow-2xl">
+      <h4 class="text-base font-bold text-white mb-1.5">문서 삭제</h4>
+      <p id="confirmMessage" class="text-sm text-zinc-300 mb-5 leading-relaxed">이 문서를 서재에서 삭제하시겠습니까?</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm text-zinc-300 font-medium">취소</button>
+        <button id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-sm text-white font-semibold">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 토스트 알림 ==================== -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-zinc-800/95 text-white text-xs font-medium shadow-xl border border-zinc-700 opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    알림 메시지
+  </div>
+
+  <script>
+    // ==================== PWA 매니페스트 동적 등록 ====================
+    (function setupPWA() {
+      const manifest = {
+        name: "나만의 텍스트 뷰어",
+        short_name: "텍스트뷰어",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#18181b",
+        theme_color: "#18181b",
+        icons: [
+          {
+            src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#2563eb"/><path d="M140 160h232v36H140zm0 80h232v36H140zm0 80h150v36H140z" fill="#ffffff"/></svg>'),
+            sizes: "512x512",
+            type: "image/svg+xml"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    // ==================== 상수 및 기본 설정 ====================
+    const DB_NAME = 'MyTxtReaderDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'books';
+    const SETTINGS_KEY = 'myTxtReaderSettings_v1';
+
+    const THEMES = {
+      'oled': { bg: '#000000', rgb: '244, 244, 245', meta: '#000000' },
+      'soft-dark': { bg: '#18181b', rgb: '244, 244, 245', meta: '#18181b' },
+      'paper': { bg: '#ffffff', rgb: '24, 24, 27', meta: '#ffffff' },
+      'sepia': { bg: '#f4ecd8', rgb: '67, 52, 34', meta: '#f4ecd8' },
+      'eye-care': { bg: '#e8f0e8', rgb: '31, 51, 34', meta: '#e8f0e8' }
+    };
+
+    const DEFAULT_SETTINGS = {
+      theme: 'soft-dark',
+      emptyLineMode: 'collapse', // 'keep' | 'collapse' | 'remove'
+      lineHeight: 1.5,
+      paraSpacing: 10,
+      fontSize: 17,
+      letterSpacing: 0.0,
+      paddingX: 18,
+      textOpacity: 88,
+      textAlign: 'left',
+      wordBreak: 'keep-all',
+      fontFamily: "'Noto Sans KR', sans-serif"
+    };
+
+    const SAMPLE_TEXT = `제1장. 비 오는 날의 서재
+
+
+
+“계속 그렇게 굴면 목숨이 위태로울 거야. 그분께서는 자비가 없으시거든.”
+
+
+
+“그분? 설마 목경운을 말하는 거냐?”
+
+
+
+“그래.”
+
+
+이런 고찬의 말에 하채린이 미간을 찌그렸다. 그렇지 않아도 그 목경운이라는 존재 때문에 머릿속이 혼란스럽기 그지없었다.
+
+목경운은 비살문 문주로 인정받기 위한 백일백살의 마지막 제물이었다. 하지만 지금 이 순간, 누가 사냥꾼이고 누가 사냥감인지조차 알 수 없게 되어버렸다.
+
+
+---
+
+[가독성 테스트 안내]
+
+1. 화면 중앙을 가볍게 탭하면 상단 메뉴와 하단 진행률 바가 나타나고 사라집니다.
+2. 상단 우측의 설정(슬라이더 모양) 아이콘을 눌러보세요.
+3. 위 본문처럼 원본 파일에 빈 줄이 여러 번 들어가서 문단이 너무 벌어져 보일 때는, 설정에서 [빈 줄 정리 -> 모두 제거]를 선택한 뒤 [문단 간격]과 [줄 간격]을 원하는 대로 좁혀보세요.
+4. 양쪽 정렬을 사용할 때 단어 사이가 흉하게 벌어지면 [줄바꿈 방식 -> 글자 단위]를 선택하면 깔끔하게 정돈됩니다.
+5. 다크 모드에서 흰 글씨가 눈부시다면 [글자 밝기] 슬라이더를 75~85% 정도로 낮춰보세요.
+
+이제 상단의 뒤로가기 버튼을 눌러 내 휴대폰에 저장된 TXT 파일을 불러와 바로 읽어보실 수 있습니다.`;
+
+    // ==================== 전역 상태 ====================
+    let db = null;
+    let settings = loadSettings();
+    let currentBook = null;
+    let currentRawText = '';
+    let hudVisible = true;
+    let searchMatches = [];
+    let currentMatchIdx = -1;
+    let saveProgressTimer = null;
+    let pendingDeleteId = null;
+
+    // ==================== DOM 요소 ====================
+    const libraryView = document.getElementById('libraryView');
+    const readerView = document.getElementById('readerView');
+    const bookListContainer = document.getElementById('bookListContainer');
+    const libraryCountText = document.getElementById('libraryCountText');
+    const fileInput = document.getElementById('fileInput');
+
+    const readerScroll = document.getElementById('readerScroll');
+    const readerContent = document.getElementById('readerContent');
+    const readerTitle = document.getElementById('readerTitle');
+    const readerProgressTop = document.getElementById('readerProgressTop');
+    const readerProgressBottom = document.getElementById('readerProgressBottom');
+    const progressSlider = document.getElementById('progressSlider');
+    const btnToggleEncoding = document.getElementById('btnToggleEncoding');
+
+    const topHud = document.getElementById('topHud');
+    const bottomHud = document.getElementById('bottomHud');
+
+    const searchBar = document.getElementById('searchBar');
+    const searchInput = document.getElementById('searchInput');
+    const searchCount = document.getElementById('searchCount');
+
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const settingsSheet = document.getElementById('settingsSheet');
+    const bookmarkOverlay = document.getElementById('bookmarkOverlay');
+    const bookmarkSheet = document.getElementById('bookmarkSheet');
+    const bookmarkList = document.getElementById('bookmarkList');
+
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmMessage = document.getElementById('confirmMessage');
+    const toastEl = document.getElementById('toast');
+
+    // ==================== IndexedDB 헬퍼 ====================
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(book) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).put(book);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ==================== 토스트 알림 ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    // ==================== 인코딩 감지 및 디코딩 ====================
+    function decodeBuffer(buffer, forcedEncoding = null) {
+      if (forcedEncoding) {
+        const decoder = new TextDecoder(forcedEncoding);
+        return { text: decoder.decode(buffer), encoding: forcedEncoding };
+      }
+      try {
+        // UTF-8 엄격 모드 테스트
+        const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+        return { text: utf8Decoder.decode(buffer), encoding: 'utf-8' };
+      } catch (err) {
+        // 실패 시 한국어 EUC-KR(CP949)로 자동 디코딩
+        const euckrDecoder = new TextDecoder('euc-kr');
+        return { text: euckrDecoder.decode(buffer), encoding: 'euc-kr' };
+      }
+    }
+
+    // ==================== 설정 로드/저장/적용 ====================
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem(SETTINGS_KEY);
+        return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : { ...DEFAULT_SETTINGS };
+      } catch {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      } catch (e) {
+        console.error('설정 저장 실패:', e);
+      }
+    }
+
+    function applySettingsToCSS() {
+      const root = document.documentElement;
+      const theme = THEMES[settings.theme] || THEMES['soft-dark'];
+      root.style.setProperty('--bg-color', theme.bg);
+      root.style.setProperty('--text-rgb', theme.rgb);
+      root.style.setProperty('--text-opacity', (settings.textOpacity / 100).toFixed(2));
+      root.style.setProperty('--font-size', `${settings.fontSize}px`);
+      root.style.setProperty('--line-height', settings.lineHeight);
+      root.style.setProperty('--para-spacing', `${settings.paraSpacing}px`);
+      root.style.setProperty('--letter-spacing', `${settings.letterSpacing}px`);
+      root.style.setProperty('--padding-x', `${settings.paddingX}px`);
+      root.style.setProperty('--text-align', settings.textAlign);
+      root.style.setProperty('--word-break', settings.wordBreak);
+      root.style.setProperty('--font-family', settings.fontFamily);
+      document.getElementById('metaThemeColor').setAttribute('content', theme.meta);
+    }
+
+    function syncSettingsUI() {
+      document.getElementById('rangeLineHeight').value = settings.lineHeight;
+      document.getElementById('valLineHeight').textContent = `${Number(settings.lineHeight).toFixed(2)}배`;
+
+      document.getElementById('rangeParaSpacing').value = settings.paraSpacing;
+      document.getElementById('valParaSpacing').textContent = `${settings.paraSpacing}px`;
+
+      document.getElementById('rangeFontSize').value = settings.fontSize;
+      document.getElementById('valFontSize').textContent = `${settings.fontSize}px`;
+
+      document.getElementById('rangeLetterSpacing').value = settings.letterSpacing;
+      document.getElementById('valLetterSpacing').textContent = `${Number(settings.letterSpacing).toFixed(1)}px`;
+
+      document.getElementById('rangePaddingX').value = settings.paddingX;
+      document.getElementById('valPaddingX').textContent = `${settings.paddingX}px`;
+
+      document.getElementById('rangeTextOpacity').value = settings.textOpacity;
+      document.getElementById('valTextOpacity').textContent = `${settings.textOpacity}%`;
+
+      // 버튼 활성화 표시
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === settings.theme;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-blue-500', active);
+      });
+      document.querySelectorAll('.empty-btn').forEach(btn => {
+        const active = btn.dataset.empty === settings.emptyLineMode;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-zinc-800', !active);
+      });
+      document.querySelectorAll('.align-btn').forEach(btn => {
+        const active = btn.dataset.align === settings.textAlign;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-zinc-800', !active);
+      });
+      document.querySelectorAll('.break-btn').forEach(btn => {
+        const active = btn.dataset.break === settings.wordBreak;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-zinc-800', !active);
+      });
+      document.querySelectorAll('.font-btn').forEach(btn => {
+        const active = btn.dataset.font === settings.fontFamily;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-zinc-800', !active);
+      });
+    }
+
+    // ==================== 서재 렌더링 ====================
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    async function renderLibrary() {
+      const books = await dbGetAll();
+      books.sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0));
+      libraryCountText.textContent = `저장된 문서 ${books.length}개`;
+
+      if (books.length === 0) {
+        bookListContainer.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-20 text-center text-zinc-500">
+            <svg class="w-12 h-12 mb-3 text-zinc-700" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+            <p class="text-sm font-medium text-zinc-400">저장된 TXT 파일이 없습니다.</p>
+            <p class="text-xs text-zinc-500 mt-1">우측 상단의 [TXT 열기] 버튼으로 파일을 불러오세요.</p>
+          </div>`;
+        return;
+      }
+
+      bookListContainer.innerHTML = '';
+      books.forEach(book => {
+        const pct = (book.progress || 0).toFixed(1);
+        const card = document.createElement('div');
+        card.className = 'bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-2xl p-4 transition active:scale-[0.99] cursor-pointer';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <h3 class="text-sm font-bold text-zinc-100 truncate">${escapeHtml(book.title)}</h3>
+              <div class="flex items-center gap-2 mt-1 text-xs text-zinc-400">
+                <span>${formatBytes(book.size)}</span>
+                <span>•</span>
+                <span class="uppercase font-mono text-[11px] text-blue-400">${book.encoding || 'utf-8'}</span>
+                <span>•</span>
+                <span class="text-zinc-300 font-medium">${pct}%</span>
+              </div>
+            </div>
+            <button class="delete-book-btn p-2 -mr-1 -mt-1 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-zinc-800 transition" aria-label="삭제">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+          <div class="mt-3 w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div class="h-full bg-blue-500 rounded-full transition-all" style="width: ${pct}%"></div>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.delete-book-btn')) return;
+          openBook(book);
+        });
+
+        card.querySelector('.delete-book-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          pendingDeleteId = book.id;
+          confirmMessage.textContent = `'${book.title}' 문서를 서재에서 삭제하시겠습니까?`;
+          confirmModal.classList.remove('hidden');
+        });
+
+        bookListContainer.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // ==================== 파일 불러오기 ====================
+    fileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+
+      let addedCount = 0;
+      let lastAddedBook = null;
+
+      for (const file of files) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const { encoding } = decodeBuffer(buffer);
+          const book = {
+            id: 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            title: file.name.replace(/\.txt$/i, ''),
+            rawBuffer: buffer,
+            encoding: encoding,
+            size: file.size,
+            progress: 0,
+            bookmarks: [],
+            lastReadAt: Date.now()
+          };
+          await dbPut(book);
+          addedCount++;
+          lastAddedBook = book;
+        } catch (err) {
+          console.error('파일 읽기 오류:', err);
+        }
+      }
+
+      fileInput.value = '';
+      await renderLibrary();
+
+      if (addedCount === 1 && lastAddedBook) {
+        openBook(lastAddedBook);
+      } else if (addedCount > 1) {
+        showToast(`${addedCount}개의 문서가 서재에 추가되었습니다.`);
+      }
+    });
+
+    // ==================== 읽기 화면 열기 및 본문 렌더링 ====================
+    function openBook(book) {
+      currentBook = book;
+      currentBook.lastReadAt = Date.now();
+      dbPut(currentBook);
+
+      const decoded = decodeBuffer(book.rawBuffer, book.encoding);
+      currentRawText = decoded.text;
+
+      readerTitle.textContent = book.title;
+      btnToggleEncoding.textContent = book.encoding.toUpperCase();
+
+      libraryView.classList.add('hidden');
+      readerView.classList.remove('hidden');
+
+      renderBookContent();
+      setHudVisibility(true);
+
+      // 저장된 진행률로 스크롤 복원
+      requestAnimationFrame(() => {
+        scrollToProgress(book.progress || 0);
+        updateProgressUI(book.progress || 0);
+      });
+    }
+
+    function renderBookContent(preserveProgress = false) {
+      const savedPct = preserveProgress ? getCurrentProgress() : null;
+
+      const normalized = currentRawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const rawLines = normalized.split('\n');
+      const frag = document.createDocumentFragment();
+
+      let prevWasEmpty = false;
+      const mode = settings.emptyLineMode;
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i];
+        const isEmpty = line.trim().length === 0;
+
+        if (isEmpty) {
+          if (mode === 'remove') continue;
+          if (mode === 'collapse' && prevWasEmpty) continue;
+          const p = document.createElement('p');
+          p.className = 'empty-line';
+          p.innerHTML = '&nbsp;';
+          frag.appendChild(p);
+          prevWasEmpty = true;
+        } else {
+          const p = document.createElement('p');
+          p.textContent = line;
+          frag.appendChild(p);
+          prevWasEmpty = false;
+        }
+      }
+
+      readerContent.innerHTML = '';
+      readerContent.appendChild(frag);
+
+      if (preserveProgress && savedPct !== null) {
+        requestAnimationFrame(() => scrollToProgress(savedPct));
+      }
+    }
+
+    // ==================== 스크롤 & 진행률 관리 ====================
+    function getCurrentProgress() {
+      const maxScroll = readerScroll.scrollHeight - readerScroll.clientHeight;
+      if (maxScroll <= 0) return 0;
+      return Math.min(100, Math.max(0, (readerScroll.scrollTop / maxScroll) * 100));
+    }
+
+    function scrollToProgress(pct) {
+      const maxScroll = readerScroll.scrollHeight - readerScroll.clientHeight;
+      if (maxScroll <= 0) return;
+      readerScroll.scrollTop = (pct / 100) * maxScroll;
+    }
+
+    function updateProgressUI(pct) {
+      const text = `${pct.toFixed(1)}%`;
+      readerProgressTop.textContent = text;
+      readerProgressBottom.textContent = text;
+      progressSlider.value = pct;
+    }
+
+    readerScroll.addEventListener('scroll', () => {
+      if (!currentBook) return;
+      const pct = getCurrentProgress();
+      updateProgressUI(pct);
+
+      clearTimeout(saveProgressTimer);
+      saveProgressTimer = setTimeout(() => {
+        if (currentBook) {
+          currentBook.progress = pct;
+          currentBook.lastReadAt = Date.now();
+          dbPut(currentBook);
+        }
+      }, 300);
+    }, { passive: true });
+
+    progressSlider.addEventListener('input', (e) => {
+      const pct = parseFloat(e.target.value);
+      scrollToProgress(pct);
+      updateProgressUI(pct);
+    });
+
+    // ==================== HUD 토글 (중앙 탭) ====================
+    function setHudVisibility(visible) {
+      hudVisible = visible;
+      if (visible) {
+        topHud.classList.remove('-translate-y-full');
+        bottomHud.classList.remove('translate-y-full');
+      } else {
+        topHud.classList.add('-translate-y-full');
+        bottomHud.classList.add('translate-y-full');
+        closeSearch();
+      }
+    }
+
+    let tapStartY = 0;
+    let tapStartX = 0;
+    readerScroll.addEventListener('pointerdown', (e) => {
+      tapStartX = e.clientX;
+      tapStartY = e.clientY;
+    });
+
+    readerScroll.addEventListener('pointerup', (e) => {
+      const dx = Math.abs(e.clientX - tapStartX);
+      const dy = Math.abs(e.clientY - tapStartY);
+      if (dx > 10 || dy > 10) return; // 스크롤/드래그 무시
+      if (window.getSelection && window.getSelection().toString().length > 0) return; // 텍스트 선택 중 무시
+      setHudVisibility(!hudVisible);
+    });
+
+    // ==================== 인코딩 수동 전환 ====================
+    btnToggleEncoding.addEventListener('click', async () => {
+      if (!currentBook) return;
+      const nextEnc = currentBook.encoding === 'utf-8' ? 'euc-kr' : 'utf-8';
+      const decoded = decodeBuffer(currentBook.rawBuffer, nextEnc);
+      currentBook.encoding = nextEnc;
+      currentRawText = decoded.text;
+      btnToggleEncoding.textContent = nextEnc.toUpperCase();
+      await dbPut(currentBook);
+      renderBookContent(true);
+      showToast(`인코딩이 ${nextEnc.toUpperCase()}로 변경되었습니다.`);
+    });
+
+    // ==================== 본문 검색 ====================
+    document.getElementById('btnOpenSearch').addEventListener('click', () => {
+      searchBar.classList.toggle('hidden');
+      if (!searchBar.classList.contains('hidden')) {
+        searchInput.focus();
+      } else {
+        clearSearchHighlights();
+      }
+    });
+
+    function closeSearch() {
+      searchBar.classList.add('hidden');
+      searchInput.value = '';
+      clearSearchHighlights();
+    }
+    document.getElementById('btnCloseSearch').addEventListener('click', closeSearch);
+
+    function clearSearchHighlights() {
+      if (searchMatches.length > 0) {
+        renderBookContent(true);
+      }
+      searchMatches = [];
+      currentMatchIdx = -1;
+      searchCount.textContent = '0/0';
+    }
+
+    function executeSearch(query) {
+      const pct = getCurrentProgress();
+      renderBookContent(false); // 깨끗한 DOM 복원
+      searchMatches = [];
+      currentMatchIdx = -1;
+
+      if (!query.trim()) {
+        searchCount.textContent = '0/0';
+        scrollToProgress(pct);
+        return;
+      }
+
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escaped})`, 'gi');
+      const paragraphs = readerContent.querySelectorAll('p:not(.empty-line)');
+
+      paragraphs.forEach(p => {
+        const text = p.textContent;
+        if (regex.test(text)) {
+          p.innerHTML = escapeHtml(text).replace(regex, '<mark class="search-hit">$1</mark>');
+        }
+      });
+
+      searchMatches = Array.from(readerContent.querySelectorAll('mark.search-hit'));
+      if (searchMatches.length > 0) {
+        jumpToMatch(0);
+      } else {
+        searchCount.textContent = '0/0';
+        scrollToProgress(pct);
+      }
+    }
+
+    function jumpToMatch(idx) {
+      if (!searchMatches.length) return;
+      searchMatches.forEach(m => m.classList.remove('active'));
+      currentMatchIdx = (idx + searchMatches.length) % searchMatches.length;
+      const target = searchMatches[currentMatchIdx];
+      target.classList.add('active');
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      searchCount.textContent = `${currentMatchIdx + 1}/${searchMatches.length}`;
+    }
+
+    let searchDebounce = null;
+    searchInput.addEventListener('input', (e) => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => executeSearch(e.target.value), 250);
+    });
+    document.getElementById('btnSearchPrev').addEventListener('click', () => jumpToMatch(currentMatchIdx - 1));
+    document.getElementById('btnSearchNext').addEventListener('click', () => jumpToMatch(currentMatchIdx + 1));
+
+    // ==================== 책갈피 관리 ====================
+    function openBookmarkSheet() {
+      renderBookmarks();
+      bookmarkOverlay.classList.remove('hidden');
+      bookmarkSheet.classList.remove('translate-y-full');
+    }
+
+    function closeBookmarkSheet() {
+      bookmarkOverlay.classList.add('hidden');
+      bookmarkSheet.classList.add('translate-y-full');
+    }
+
+    document.getElementById('btnOpenBookmarks').addEventListener('click', openBookmarkSheet);
+    bookmarkOverlay.addEventListener('click', closeBookmarkSheet);
+
+    function getCurrentVisibleSnippet() {
+      const scrollRect = readerScroll.getBoundingClientRect();
+      const paragraphs = readerContent.querySelectorAll('p:not(.empty-line)');
+      for (const p of paragraphs) {
+        const rect = p.getBoundingClientRect();
+        if (rect.top >= scrollRect.top + 40) {
+          return p.textContent.trim().slice(0, 45);
+        }
+      }
+      return '본문 위치';
+    }
+
+    document.getElementById('btnAddBookmark').addEventListener('click', async () => {
+      if (!currentBook) return;
+      const pct = getCurrentProgress();
+      const snippet = getCurrentVisibleSnippet();
+      const bm = {
+        id: 'bm_' + Date.now(),
+        progress: pct,
+        snippet: snippet,
+        createdAt: new Date().toLocaleDateString('ko-KR')
+      };
+      currentBook.bookmarks = currentBook.bookmarks || [];
+      currentBook.bookmarks.unshift(bm);
+      await dbPut(currentBook);
+      renderBookmarks();
+      showToast('현재 위치에 책갈피가 추가되었습니다.');
+    });
+
+    function renderBookmarks() {
+      const list = (currentBook && currentBook.bookmarks) || [];
+      if (list.length === 0) {
+        bookmarkList.innerHTML = `<p class="text-center text-xs text-zinc-500 py-8">저장된 책갈피가 없습니다.</p>`;
+        return;
+      }
+      bookmarkList.innerHTML = '';
+      list.forEach(bm => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 cursor-pointer';
+        item.innerHTML = `
+          <div class="flex-1 min-w-0">
+            <p class="text-xs text-zinc-200 truncate">"${escapeHtml(bm.snippet)}"</p>
+            <p class="text-[11px] text-zinc-400 mt-1 font-mono">${bm.progress.toFixed(1)}% • ${bm.createdAt}</p>
+          </div>
+          <button class="del-bm-btn p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-700" aria-label="책갈피 삭제">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        `;
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('.del-bm-btn')) return;
+          scrollToProgress(bm.progress);
+          updateProgressUI(bm.progress);
+          closeBookmarkSheet();
+        });
+        item.querySelector('.del-bm-btn').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          currentBook.bookmarks = currentBook.bookmarks.filter(x => x.id !== bm.id);
+          await dbPut(currentBook);
+          renderBookmarks();
+        });
+        bookmarkList.appendChild(item);
+      });
+    }
+
+    // ==================== 가독성 설정 바텀 시트 ====================
+    function openSettingsSheet() {
+      syncSettingsUI();
+      settingsOverlay.classList.remove('hidden');
+      settingsSheet.classList.remove('translate-y-full');
+    }
+
+    function closeSettingsSheet() {
+      settingsOverlay.classList.add('hidden');
+      settingsSheet.classList.add('translate-y-full');
+    }
+
+    document.getElementById('btnOpenSettings').addEventListener('click', openSettingsSheet);
+    document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsSheet);
+    settingsOverlay.addEventListener('click', closeSettingsSheet);
+
+    // 슬라이더 실시간 바인딩
+    const bindRange = (id, key, formatter) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        settings[key] = parseFloat(e.target.value);
+        document.getElementById(id.replace('range', 'val')).textContent = formatter(settings[key]);
+        applySettingsToCSS();
+        saveSettings();
+      });
+    };
+
+    bindRange('rangeLineHeight', 'lineHeight', v => `${v.toFixed(2)}배`);
+    bindRange('rangeParaSpacing', 'paraSpacing', v => `${v}px`);
+    bindRange('rangeFontSize', 'fontSize', v => `${v}px`);
+    bindRange('rangeLetterSpacing', 'letterSpacing', v => `${v.toFixed(1)}px`);
+    bindRange('rangePaddingX', 'paddingX', v => `${v}px`);
+    bindRange('rangeTextOpacity', 'textOpacity', v => `${v}%`);
+
+    // 버튼 그룹 바인딩
+    document.getElementById('themeGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.theme-btn');
+      if (!btn) return;
+      settings.theme = btn.dataset.theme;
+      applySettingsToCSS();
+      syncSettingsUI();
+      saveSettings();
+    });
+
+    document.getElementById('emptyLineGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.empty-btn');
+      if (!btn) return;
+      settings.emptyLineMode = btn.dataset.empty;
+      syncSettingsUI();
+      saveSettings();
+      if (currentBook) renderBookContent(true);
+    });
+
+    document.getElementById('alignGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.align-btn');
+      if (!btn) return;
+      settings.textAlign = btn.dataset.align;
+      applySettingsToCSS();
+      syncSettingsUI();
+      saveSettings();
+    });
+
+    document.getElementById('wordBreakGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.break-btn');
+      if (!btn) return;
+      settings.wordBreak = btn.dataset.break;
+      applySettingsToCSS();
+      syncSettingsUI();
+      saveSettings();
+    });
+
+    document.getElementById('fontGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.font-btn');
+      if (!btn) return;
+      settings.fontFamily = btn.dataset.font;
+      applySettingsToCSS();
+      syncSettingsUI();
+      saveSettings();
+    });
+
+    document.getElementById('btnResetSettings').addEventListener('click', () => {
+      settings = { ...DEFAULT_SETTINGS };
+      applySettingsToCSS();
+      syncSettingsUI();
+      saveSettings();
+      if (currentBook) renderBookContent(true);
+      showToast('설정이 기본값으로 초기화되었습니다.');
+    });
+
+    // ==================== 네비게이션 및 삭제 모달 ====================
+    document.getElementById('btnBackToLib').addEventListener('click', async () => {
+      if (currentBook) {
+        currentBook.progress = getCurrentProgress();
+        await dbPut(currentBook);
+      }
+      currentBook = null;
+      closeSearch();
+      readerView.classList.add('hidden');
+      libraryView.classList.remove('hidden');
+      await renderLibrary();
+    });
+
+    document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+      pendingDeleteId = null;
+      confirmModal.classList.add('hidden');
+    });
+
+    document.getElementById('btnConfirmOk').addEventListener('click', async () => {
+      if (pendingDeleteId) {
+        await dbDelete(pendingDeleteId);
+        pendingDeleteId = null;
+        await renderLibrary();
+        showToast('문서가 삭제되었습니다.');
+      }
+      confirmModal.classList.add('hidden');
+    });
+
+    // ==================== 앱 초기화 ====================
+    async function initApp() {
+      applySettingsToCSS();
+      db = await openDB();
+
+      // 첫 방문 시 샘플 문서 1개 자동 생성
+      const existing = await dbGetAll();
+      if (existing.length === 0 && !localStorage.getItem('myTxtReaderInitialized')) {
+        const encoder = new TextEncoder();
+        const buffer = encoder.encode(SAMPLE_TEXT).buffer;
+        const sampleBook = {
+          id: 'sample_book_01',
+          title: '[샘플] 비 오는 날의 서재 (가독성 테스트)',
+          rawBuffer: buffer,
+          encoding: 'utf-8',
+          size: buffer.byteLength,
+          progress: 0,
+          bookmarks: [],
+          lastReadAt: Date.now()
+        };
+        await dbPut(sampleBook);
+        localStorage.setItem('myTxtReaderInitialized', 'true');
+      }
+
+      await renderLibrary();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
