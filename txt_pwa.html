@@ -8,10 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>나만의 TXT 뷰어</title>
 
-  <!-- 다양한 한글 웹폰트 (비동기 로드, 오프라인 시 시스템 폰트 자동 폴백) -->
+  <!-- 다양한 한글 웹폰트 (가변 굵기 지원 포함, 오프라인 시 시스템 폰트 자동 폴백) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@100..900&family=Noto+Serif+KR:wght@200..900&family=Song+Myung&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
   <style>
     @font-face {
@@ -790,7 +791,7 @@
             <button class="chip" data-font="ridi" style="font-family:'RIDIBatang',serif;">리디바탕</button>
             <button class="chip" data-font="gowun-batang" style="font-family:'Gowun Batang',serif;">고운바탕</button>
             <button class="chip" data-font="maruburi" style="font-family:'MaruBuri',serif;">마루부리</button>
-            <button class="chip" data-font="pretendard" style="font-family:'Pretendard',sans-serif;">프리텐다드</button>
+            <button class="chip" data-font="pretendard" style="font-family:'Pretendard Variable','Pretendard',sans-serif;">프리텐다드</button>
             <button class="chip" data-font="gowun-dodum" style="font-family:'Gowun Dodum',sans-serif;">고운돋움</button>
             <button class="chip" data-font="noto-serif" style="font-family:'Noto Serif KR',serif;">본명조</button>
             <button class="chip" data-font="noto-sans" style="font-family:'Noto Sans KR',sans-serif;">본고딕</button>
@@ -860,12 +861,13 @@
           </div>
         </div>
 
-        <!-- 글자 굵기 -->
+        <!-- 글자 굵기 (세부 조절) -->
         <div class="setting-group">
-          <div class="setting-label"><span>글자 굵기</span></div>
-          <div class="chip-grid cols-2" id="weightGroup">
-            <button class="chip" data-weight="400">보통 (400)</button>
-            <button class="chip" data-weight="700">굵게 (700)</button>
+          <div class="setting-label"><span>글자 굵기</span><span id="valFontWeight" class="setting-val">400 (보통)</span></div>
+          <div class="slider-row">
+            <button class="step-btn" data-step="fontWeight" data-delta="-50">-</button>
+            <input type="range" id="rangeFontWeight" min="100" max="900" step="50" />
+            <button class="step-btn" data-step="fontWeight" data-delta="50">+</button>
           </div>
         </div>
 
@@ -964,7 +966,7 @@
         'ridi':           '"RIDIBatang", "Batang", serif',
         'gowun-batang':   '"Gowun Batang", "Batang", serif',
         'maruburi':       '"MaruBuri", "Batang", serif',
-        'pretendard':     '"Pretendard", -apple-system, sans-serif',
+        'pretendard':     '"Pretendard Variable", "Pretendard", -apple-system, sans-serif',
         'gowun-dodum':    '"Gowun Dodum", sans-serif',
         'noto-serif':     '"Noto Serif KR", serif',
         'noto-sans':      '"Noto Sans KR", sans-serif',
@@ -972,6 +974,10 @@
         'nanum-gothic':   '"Nanum Gothic", sans-serif',
         'song-myung':     '"Song Myung", serif'
       };
+
+      // 가변 굵기 지원 여부 분류
+      const VARIABLE_FONTS = new Set(['system', 'pretendard', 'noto-sans', 'noto-serif']);
+      const MULTI_WEIGHT_FONTS = new Set(['gowun-batang', 'nanum-myeongjo', 'nanum-gothic']);
 
       const DEFAULT_SETTINGS = {
         theme: 'dark',
@@ -1042,6 +1048,16 @@
         return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
       }
 
+      function formatWeightLabel(w) {
+        if (w <= 200) return `${w} (매우 얇게)`;
+        if (w <= 350) return `${w} (얇게)`;
+        if (w <= 450) return `${w} (보통)`;
+        if (w <= 550) return `${w} (약간 굵게)`;
+        if (w <= 650) return `${w} (중간 굵게)`;
+        if (w <= 750) return `${w} (굵게)`;
+        return `${w} (아주 굵게)`;
+      }
+
       function escapeHtml(str) {
         return str
           .replace(/&/g, '&amp;')
@@ -1077,7 +1093,6 @@
           const saved = localStorage.getItem(SETTINGS_KEY);
           if (saved) return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(saved));
 
-          // 이전 버전에서 쓰던 설정 키가 있으면 자동 계승
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (!k) continue;
@@ -1086,7 +1101,7 @@
                 const parsed = JSON.parse(localStorage.getItem(k));
                 if (parsed && typeof parsed === 'object' && ('fontSize' in parsed || 'lineHeight' in parsed)) {
                   const merged = Object.assign({}, DEFAULT_SETTINGS, parsed);
-                  merged.tapToToggleBars = false; // 요청 사항: 버튼 온오프 기본 적용
+                  merged.tapToToggleBars = false;
                   localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
                   return merged;
                 }
@@ -1200,7 +1215,6 @@
         };
       }
 
-      // 기존 배포 버전의 IndexedDB에 저장되어 있던 책 목록과 진행률을 자동으로 안전하게 가져오기
       async function migrateLegacyDatabasesIfNeeded(existingBooks) {
         if (!db || !indexedDB.databases) return 0;
         let migratedCount = 0;
@@ -1247,7 +1261,6 @@
           books = await dbGetAll(db, STORE_NAME);
         }
 
-        // 기존 버전 DB에서 데이터 자동 계승 (최초 1회 또는 누락분만 안전 복사)
         const migrated = await migrateLegacyDatabasesIfNeeded(books);
         if (migrated > 0 && db) {
           books = await dbGetAll(db, STORE_NAME);
@@ -1428,7 +1441,6 @@
         applyStyles();
         renderBookContent(false);
 
-        // 저장된 진행률 위치로 복원
         requestAnimationFrame(() => {
           const maxScroll = Math.max(1, readerScroll.scrollHeight - readerScroll.clientHeight);
           const target = ((book.progress || 0) / 100) * maxScroll;
@@ -1494,6 +1506,45 @@
         }
       }
 
+      /* ================= 폰트별 세부 굵기 적용 ================= */
+      function applyFontWeightStyle(fontKey, weight) {
+        const w = Number(weight) || 400;
+
+        if (VARIABLE_FONTS.has(fontKey)) {
+          // 가변 굵기 지원 폰트: 네이티브 굵기 그대로 적용
+          readerContent.style.fontWeight = w;
+          readerContent.style.webkitTextStroke = '0px transparent';
+          return;
+        }
+
+        if (MULTI_WEIGHT_FONTS.has(fontKey)) {
+          // 400/700(또는 800) 다중 굵기 폰트: 구간별 미세 획 보정으로 자연스럽게 연결
+          if (w <= 400) {
+            readerContent.style.fontWeight = 400;
+            readerContent.style.webkitTextStroke = '0px transparent';
+          } else if (w < 700) {
+            const stroke = (((w - 400) / 300) * 0.35).toFixed(2);
+            readerContent.style.fontWeight = 400;
+            readerContent.style.webkitTextStroke = `${stroke}px currentColor`;
+          } else {
+            const baseWeight = (fontKey !== 'gowun-batang' && w >= 800) ? 800 : 700;
+            const extra = w > baseWeight ? (((w - baseWeight) / 200) * 0.25).toFixed(2) : '0';
+            readerContent.style.fontWeight = baseWeight;
+            readerContent.style.webkitTextStroke = extra === '0' ? '0px transparent' : `${extra}px currentColor`;
+          }
+          return;
+        }
+
+        // 단일 굵기 폰트(리디바탕, 마루부리, 고운돋움, 송명체): 급격한 강제 볼드 튐을 막고 미세 획 보정 적용
+        readerContent.style.fontWeight = 400;
+        if (w <= 400) {
+          readerContent.style.webkitTextStroke = '0px transparent';
+        } else {
+          const stroke = (((w - 400) / 500) * 0.65).toFixed(2);
+          readerContent.style.webkitTextStroke = `${stroke}px currentColor`;
+        }
+      }
+
       function applyStyles() {
         const t = THEMES[settings.theme] || THEMES.dark;
         const root = document.documentElement;
@@ -1511,10 +1562,11 @@
         readerContent.style.letterSpacing = settings.letterSpacing + 'px';
         readerContent.style.paddingLeft = settings.paddingX + 'px';
         readerContent.style.paddingRight = settings.paddingX + 'px';
-        readerContent.style.fontWeight = settings.fontWeight;
         readerContent.style.opacity = settings.textOpacity / 100;
         readerContent.style.textAlign = settings.textAlign;
         readerContent.style.wordBreak = settings.wordBreak;
+
+        applyFontWeightStyle(settings.font, settings.fontWeight);
 
         const ps = readerContent.querySelectorAll('p:not(.empty-line)');
         const gapPx = settings.paragraphGap + 'px';
@@ -1540,7 +1592,6 @@
         setBarsVisible(!barsVisible);
       });
 
-      // 본문 터치 시: 설정에서 '본문 터치도 허용'을 켠 경우에만 동작
       readerScroll.addEventListener('click', () => {
         if (!settings.tapToToggleBars) return;
         const sel = window.getSelection();
@@ -1631,6 +1682,9 @@
         $('valPaddingX').textContent = settings.paddingX + 'px';
         $('rangePaddingX').value = settings.paddingX;
 
+        $('valFontWeight').textContent = formatWeightLabel(Number(settings.fontWeight));
+        $('rangeFontWeight').value = settings.fontWeight;
+
         $('valOpacity').textContent = settings.textOpacity + '%';
         $('rangeOpacity').value = settings.textOpacity;
 
@@ -1642,9 +1696,6 @@
         });
         document.querySelectorAll('#emptyLineGroup .chip').forEach((el) => {
           el.classList.toggle('active', el.dataset.empty === settings.emptyLineMode);
-        });
-        document.querySelectorAll('#weightGroup .chip').forEach((el) => {
-          el.classList.toggle('active', Number(el.dataset.weight) === Number(settings.fontWeight));
         });
         document.querySelectorAll('#alignGroup .chip').forEach((el) => {
           el.classList.toggle('active', el.dataset.align === settings.textAlign);
@@ -1679,6 +1730,7 @@
       bindRange('rangeParagraphGap', 'paragraphGap', 0, 36, false);
       bindRange('rangeLetterSpacing', 'letterSpacing', -1.5, 3.0, true);
       bindRange('rangePaddingX', 'paddingX', 4, 48, false);
+      bindRange('rangeFontWeight', 'fontWeight', 100, 900, false);
       bindRange('rangeOpacity', 'textOpacity', 50, 100, false);
 
       document.querySelectorAll('.step-btn').forEach((btn) => {
@@ -1691,6 +1743,7 @@
             paragraphGap: [0, 36],
             letterSpacing: [-1.5, 3.0],
             paddingX: [4, 48],
+            fontWeight: [100, 900],
             textOpacity: [50, 100]
           };
           const [min, max] = limits[key];
@@ -1724,14 +1777,6 @@
         saveSettings();
         syncSettingsUI();
         renderBookContent(true);
-      });
-
-      $('weightGroup').addEventListener('click', (e) => {
-        const btn = e.target.closest('.chip');
-        if (!btn) return;
-        settings.fontWeight = Number(btn.dataset.weight);
-        saveSettings();
-        applyStyles();
       });
 
       $('alignGroup').addEventListener('click', (e) => {
@@ -1869,7 +1914,6 @@
         const maxScroll = Math.max(1, readerScroll.scrollHeight - readerScroll.clientHeight);
         const pct = Math.max(0, Math.min(100, (readerScroll.scrollTop / maxScroll) * 100));
 
-        // 현재 화면 상단 근처 문단 텍스트 추출
         let preview = `${pct.toFixed(1)}% 위치`;
         const scrollTop = readerScroll.scrollTop + 40;
         const ps = readerContent.children;
