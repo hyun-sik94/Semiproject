@@ -96,18 +96,18 @@
     }
 
     .lib-header {
-      padding: max(18px, env(safe-area-inset-top)) 18px 14px;
+      padding: max(18px, env(safe-area-inset-top)) 16px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid #242424;
       background: #161616;
-      gap: 10px;
+      gap: 8px;
     }
 
     .lib-title-wrap h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       letter-spacing: -0.3px;
     }
@@ -121,13 +121,13 @@
     .lib-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .btn-primary {
       background: #2563eb;
       color: #ffffff;
-      padding: 9px 14px;
+      padding: 9px 12px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
@@ -139,6 +139,24 @@
 
     .btn-primary:active {
       opacity: 0.85;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-secondary {
+      background: #2c2c30;
+      color: #e5e5ea;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
     }
 
     .btn-icon-small {
@@ -154,6 +172,11 @@
 
     .btn-icon-small:active {
       background: #333333;
+    }
+
+    .btn-icon-small.active {
+      background: #2563eb;
+      color: #ffffff;
     }
 
     .lib-list {
@@ -219,20 +242,42 @@
       font-weight: 600;
     }
 
-    .book-delete {
-      width: 32px;
-      height: 32px;
+    .book-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .book-delete, .book-move {
+      width: 34px;
+      height: 34px;
       border-radius: 8px;
-      color: #888;
+      color: #9a9a9a;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
+    .book-move {
+      background: #26262a;
+      color: #e5e5ea;
+    }
+
+    .book-move:disabled {
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    .book-move:active {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
     .book-delete:active {
       color: #ef4444;
-      background: rgba(239, 68, 68, 0.12);
+      background: rgba(239, 68, 68, 0.14);
     }
 
     .progress-track {
@@ -359,13 +404,6 @@
 
     .reader-content p.empty-line {
       min-height: 1em;
-    }
-
-    .search-highlight {
-      background: #f59e0b;
-      color: #000;
-      border-radius: 3px;
-      padding: 0 2px;
     }
 
     .reader-footer {
@@ -574,7 +612,7 @@
       border-color: #3b82f6;
     }
 
-    /* ================= 검색/책갈피 모달 ================= */
+    /* ================= 모달 ================= */
     .modal-box {
       width: 92%;
       max-width: 480px;
@@ -595,6 +633,13 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
     }
 
     .search-row {
@@ -697,6 +742,9 @@
         <p id="bookCount">저장된 문서 불러오는 중...</p>
       </div>
       <div class="lib-actions">
+        <button id="reorderBtn" class="btn-icon-small" title="목록 순서 편집">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 15 12 20 17 15"/><polyline points="7 9 12 4 17 9"/></svg>
+        </button>
         <button id="backupBtn" class="btn-icon-small" title="진행률·목록 백업">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
@@ -906,6 +954,25 @@
     </div>
   </div>
 
+  <!-- ================= 삭제 확인 모달 ================= -->
+  <div id="deleteModal" class="overlay hidden">
+    <div class="modal-box" style="max-width:360px;">
+      <div class="sheet-header">
+        <h2>문서 삭제</h2>
+        <button id="closeDeleteBtn" class="icon-btn" style="color:#d1d1d6;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteMessage" style="margin:4px 0;font-size:14px;line-height:1.5;color:#e5e5ea;word-break:break-all;"></p>
+        <div class="modal-actions">
+          <button id="cancelDeleteBtn" class="btn-secondary">취소</button>
+          <button id="confirmDeleteBtn" class="btn-danger">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 검색 모달 ================= -->
   <div id="searchModal" class="overlay hidden">
     <div class="modal-box">
@@ -952,6 +1019,7 @@
       const DB_VERSION = 1;
       const STORE_NAME = 'books';
       const SETTINGS_KEY = 'txt_reader_settings_v2';
+      const MIGRATED_KEY = 'txt_reader_legacy_migrated_v1';
 
       const THEMES = {
         dark:  { bg: '#121212', text: '#e5e5e5', sub: '#9a9a9a', border: '#2a2a2a', bar: 'rgba(20,20,20,0.95)', surface2: '#252525' },
@@ -975,7 +1043,6 @@
         'song-myung':     '"Song Myung", serif'
       };
 
-      // 가변 굵기 지원 여부 분류
       const VARIABLE_FONTS = new Set(['system', 'pretendard', 'noto-sans', 'noto-serif']);
       const MULTI_WEIGHT_FONTS = new Set(['gowun-batang', 'nanum-myeongjo', 'nanum-gothic']);
 
@@ -985,14 +1052,14 @@
         fontSize: 18,
         lineHeight: 1.6,
         paragraphGap: 12,
-        emptyLineMode: 'compact', // remove | compact | keep
+        emptyLineMode: 'compact',
         letterSpacing: 0,
         paddingX: 18,
         fontWeight: 400,
         textOpacity: 95,
         textAlign: 'left',
         wordBreak: 'keep-all',
-        tapToToggleBars: false // 기본값: 전용 버튼만 사용
+        tapToToggleBars: false
       };
 
       let db = null;
@@ -1002,6 +1069,8 @@
       let currentParagraphs = [];
       let settings = loadSettings();
       let barsVisible = false;
+      let reorderMode = false;
+      let pendingDeleteBook = null;
       let saveScrollTimer = null;
       let toastTimer = null;
 
@@ -1012,6 +1081,7 @@
       const bookCountEl = $('bookCount');
       const bookListEl = $('bookList');
       const fileInput = $('fileInput');
+      const reorderBtn = $('reorderBtn');
       const backupBtn = $('backupBtn');
       const restoreInput = $('restoreInput');
 
@@ -1029,6 +1099,8 @@
       const fabIconOpen = $('fabIconOpen');
 
       const settingsOverlay = $('settingsOverlay');
+      const deleteModal = $('deleteModal');
+      const deleteMessage = $('deleteMessage');
       const searchModal = $('searchModal');
       const bookmarkModal = $('bookmarkModal');
       const toastEl = $('toast');
@@ -1118,7 +1190,7 @@
         } catch (_) {}
       }
 
-      /* ================= IndexedDB + 기존 DB 자동 마이그레이션 ================= */
+      /* ================= IndexedDB + 기존 DB 최초 1회 마이그레이션 ================= */
       function openMainDB() {
         return new Promise((resolve) => {
           if (!('indexedDB' in window)) return resolve(null);
@@ -1211,6 +1283,7 @@
           content: content || (buffer ? decodeBuffer(buffer, raw.encoding || 'utf-8') : ''),
           progress: progress,
           bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
+          order: typeof raw.order === 'number' ? raw.order : undefined,
           lastRead: raw.lastRead || raw.updatedAt || raw.createdAt || Date.now()
         };
       }
@@ -1254,6 +1327,17 @@
         return migratedCount;
       }
 
+      function sortBooks(list) {
+        list.sort((a, b) => {
+          const aHasOrder = typeof a.order === 'number';
+          const bHasOrder = typeof b.order === 'number';
+          if (aHasOrder && bHasOrder) return a.order - b.order;
+          if (aHasOrder) return -1;
+          if (bHasOrder) return 1;
+          return (b.lastRead || 0) - (a.lastRead || 0);
+        });
+      }
+
       async function loadBooks() {
         if (!db) {
           books = [...memoryBooks];
@@ -1261,19 +1345,55 @@
           books = await dbGetAll(db, STORE_NAME);
         }
 
-        const migrated = await migrateLegacyDatabasesIfNeeded(books);
-        if (migrated > 0 && db) {
-          books = await dbGetAll(db, STORE_NAME);
-          showToast(`기존 문서 ${migrated}개를 안전하게 불러왔습니다.`);
+        // 구버전 DB 마이그레이션은 최초 1회만 실행 (삭제 후 재복구 방지)
+        let alreadyMigrated = false;
+        try {
+          alreadyMigrated = localStorage.getItem(MIGRATED_KEY) === '1';
+        } catch (_) {}
+
+        if (!alreadyMigrated) {
+          const migrated = await migrateLegacyDatabasesIfNeeded(books);
+          try {
+            localStorage.setItem(MIGRATED_KEY, '1');
+          } catch (_) {}
+          if (migrated > 0 && db) {
+            books = await dbGetAll(db, STORE_NAME);
+            showToast(`기존 문서 ${migrated}개를 안전하게 불러왔습니다.`);
+          }
         }
 
-        books.sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0));
+        sortBooks(books);
         renderLibrary();
       }
 
+      /* ================= 목록 순서 이동 ================= */
+      async function moveBook(index, delta) {
+        const targetIndex = index + delta;
+        if (targetIndex < 0 || targetIndex >= books.length) return;
+
+        // 현재 순서를 정수로 정규화한 뒤 위치 교환
+        books.forEach((b, i) => { b.order = i; });
+        const temp = books[index];
+        books[index] = books[targetIndex];
+        books[targetIndex] = temp;
+        books.forEach((b, i) => { b.order = i; });
+
+        await Promise.all(books.map((b) => dbPutBook(b)));
+        renderLibrary();
+      }
+
+      reorderBtn.addEventListener('click', () => {
+        reorderMode = !reorderMode;
+        reorderBtn.classList.toggle('active', reorderMode);
+        renderLibrary();
+        showToast(reorderMode ? '화살표 버튼으로 순서를 조정하세요.' : '순서 편집을 완료했습니다.');
+      });
+
       /* ================= 서재 렌더링 ================= */
       function renderLibrary() {
-        bookCountEl.textContent = `저장된 문서 ${books.length}개`;
+        bookCountEl.textContent = reorderMode
+          ? `순서 편집 중 · 문서 ${books.length}개`
+          : `저장된 문서 ${books.length}개`;
         bookListEl.innerHTML = '';
 
         if (books.length === 0) {
@@ -1286,10 +1406,29 @@
           return;
         }
 
-        books.forEach((book) => {
+        books.forEach((book, index) => {
           const card = document.createElement('div');
           card.className = 'book-card';
           const pct = Number(book.progress || 0).toFixed(1);
+
+          const actionHtml = reorderMode
+            ? `
+              <div class="book-actions">
+                <button class="book-move move-up" title="위로 이동" aria-label="위로 이동" ${index === 0 ? 'disabled' : ''}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button class="book-move move-down" title="아래로 이동" aria-label="아래로 이동" ${index === books.length - 1 ? 'disabled' : ''}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            `
+            : `
+              <div class="book-actions">
+                <button class="book-delete" title="삭제" aria-label="삭제">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+              </div>
+            `;
 
           card.innerHTML = `
             <div class="book-top">
@@ -1301,9 +1440,7 @@
                   <span>${pct}%</span>
                 </div>
               </div>
-              <button class="book-delete" title="삭제" aria-label="삭제">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-              </button>
+              ${actionHtml}
             </div>
             <div class="progress-track">
               <div class="progress-fill" style="width:${Math.min(100, Math.max(0, Number(book.progress || 0)))}%"></div>
@@ -1311,28 +1448,66 @@
           `;
 
           card.addEventListener('click', (e) => {
-            if (e.target.closest('.book-delete')) return;
+            if (reorderMode) return;
+            if (e.target.closest('.book-actions')) return;
             openBook(book);
           });
 
-          card.querySelector('.book-delete').addEventListener('click', async (e) => {
-            e.stopPropagation();
-            if (!confirm(`"${book.name}" 문서를 서재에서 삭제할까요?`)) return;
-            await dbDeleteBook(book.id);
-            await loadBooks();
-            showToast('문서를 삭제했습니다.');
-          });
+          if (reorderMode) {
+            card.querySelector('.move-up').addEventListener('click', (e) => {
+              e.stopPropagation();
+              moveBook(index, -1);
+            });
+            card.querySelector('.move-down').addEventListener('click', (e) => {
+              e.stopPropagation();
+              moveBook(index, 1);
+            });
+          } else {
+            card.querySelector('.book-delete').addEventListener('click', (e) => {
+              e.stopPropagation();
+              openDeleteModal(book);
+            });
+          }
 
           bookListEl.appendChild(card);
         });
       }
+
+      /* ================= 삭제 확인 모달 ================= */
+      function openDeleteModal(book) {
+        pendingDeleteBook = book;
+        deleteMessage.textContent = `"${book.name}" 문서를 서재에서 삭제할까요?`;
+        deleteModal.classList.remove('hidden');
+      }
+
+      function closeDeleteModal() {
+        pendingDeleteBook = null;
+        deleteModal.classList.add('hidden');
+      }
+
+      $('closeDeleteBtn').addEventListener('click', closeDeleteModal);
+      $('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+
+      $('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!pendingDeleteBook) return;
+        const targetId = pendingDeleteBook.id;
+        closeDeleteModal();
+        await dbDeleteBook(targetId);
+        await loadBooks();
+        showToast('문서를 삭제했습니다.');
+      });
 
       /* ================= 파일 불러오기 ================= */
       fileInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
 
+        let minOrder = books.reduce((min, b) => (typeof b.order === 'number' && b.order < min ? b.order : min), 0);
         let lastOpened = null;
+
         for (const file of files) {
           const buffer = await file.arrayBuffer();
           const detected = detectEncoding(buffer);
@@ -1354,6 +1529,7 @@
                 content: detected.text,
                 progress: 0,
                 bookmarks: [],
+                order: --minOrder,
                 lastRead: Date.now()
               };
 
@@ -1380,7 +1556,7 @@
           version: 1,
           exportedAt: new Date().toISOString(),
           settings,
-          books: books.map((b) => ({
+          books: books.map((b, idx) => ({
             id: b.id,
             name: b.name,
             size: b.size,
@@ -1388,6 +1564,7 @@
             content: b.content,
             progress: b.progress,
             bookmarks: b.bookmarks || [],
+            order: typeof b.order === 'number' ? b.order : idx,
             lastRead: b.lastRead
           }))
         };
@@ -1511,14 +1688,12 @@
         const w = Number(weight) || 400;
 
         if (VARIABLE_FONTS.has(fontKey)) {
-          // 가변 굵기 지원 폰트: 네이티브 굵기 그대로 적용
           readerContent.style.fontWeight = w;
           readerContent.style.webkitTextStroke = '0px transparent';
           return;
         }
 
         if (MULTI_WEIGHT_FONTS.has(fontKey)) {
-          // 400/700(또는 800) 다중 굵기 폰트: 구간별 미세 획 보정으로 자연스럽게 연결
           if (w <= 400) {
             readerContent.style.fontWeight = 400;
             readerContent.style.webkitTextStroke = '0px transparent';
@@ -1535,7 +1710,6 @@
           return;
         }
 
-        // 단일 굵기 폰트(리디바탕, 마루부리, 고운돋움, 송명체): 급격한 강제 볼드 튐을 막고 미세 획 보정 적용
         readerContent.style.fontWeight = 400;
         if (w <= 400) {
           readerContent.style.webkitTextStroke = '0px transparent';
